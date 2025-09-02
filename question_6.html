@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question 6 - Zeno's Paradox</title>
+    <!-- React -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const App = () => {
+            const [achillesPos, setAchillesPos] = useState(0);
+            const [tortoisePos, setTortoisePos] = useState(100);
+            const [isRunning, setIsRunning] = useState(false);
+            const [step, setStep] = useState(0);
+            const [distances, setDistances] = useState([]);
+            const [speed, setSpeed] = useState(1);
+            const [mode, setMode] = useState('stepByStep'); // 'continuous' or 'stepByStep'
+            const [zoomLevel, setZoomLevel] = useState(1); // Zoom level for close-up view
+            const [showZoom, setShowZoom] = useState(false); // Toggle zoom view
+
+            const TRACK_LENGTH = 250;
+            const ACHILLES_SPEED = 2;
+            const TORTOISE_SPEED = 1;
+
+            useEffect(() => {
+                let animationId;
+                
+                if (isRunning && mode === 'continuous') {
+                    const animate = () => {
+                        setAchillesPos(prev => {
+                            const newPos = prev + (ACHILLES_SPEED * speed * 0.016);
+                            return Math.min(newPos, TRACK_LENGTH);
+                        });
+                        
+                        setTortoisePos(prev => {
+                            const newPos = prev + (TORTOISE_SPEED * speed * 0.016);
+                            return Math.min(newPos, TRACK_LENGTH);
+                        });
+                        
+                        animationId = requestAnimationFrame(animate);
+                    };
+                    
+                    animationId = requestAnimationFrame(animate);
+                }
+                
+                return () => {
+                    if (animationId) {
+                        cancelAnimationFrame(animationId);
+                    }
+                };
+            }, [isRunning, speed, mode]);
+
+            const calculateZenoStep = () => {
+                if (achillesPos >= tortoisePos) return;
+                
+                const currentDistance = tortoisePos - achillesPos;
+                const timeToReachTortoise = currentDistance / ACHILLES_SPEED;
+                const tortoiseNewPos = tortoisePos + (TORTOISE_SPEED * timeToReachTortoise);
+                
+                setDistances(prev => [...prev, {
+                    step: step + 1,
+                    achillesStart: achillesPos,
+                    tortoiseStart: tortoisePos,
+                    achillesEnd: tortoisePos,
+                    tortoiseEnd: tortoiseNewPos,
+                    distance: tortoiseNewPos - tortoisePos,
+                    timeElapsed: timeToReachTortoise,
+                    remainingGap: tortoiseNewPos - tortoisePos
+                }]);
+                
+                // Auto-adjust zoom for very small distances
+                if (tortoiseNewPos - tortoisePos < 0.1 && !showZoom) {
+                    setShowZoom(true);
+                }
+                
+                setAchillesPos(tortoisePos);
+                setTortoisePos(tortoiseNewPos);
+                setStep(prev => prev + 1);
+            };
+
+            const reset = () => {
+                setAchillesPos(0);
+                setTortoisePos(100);
+                setIsRunning(false);
+                setStep(0);
+                setDistances([]);
+                setZoomLevel(1);
+                setShowZoom(false);
+            };
+
+            const toggleAnimation = () => {
+                setIsRunning(!isRunning);
+            };
+
+            const remainingDistance = Math.max(0, tortoisePos - achillesPos);
+
+            // Function to format distance with scientific notation for very small values
+            const formatDistance = (distance) => {
+                if (distance === 0) return "0";
+                if (distance < 0.0001) {
+                    return distance.toExponential(4);
+                } else if (distance < 1) {
+                    return distance.toFixed(6);
+                } else if (distance < 10) {
+                    return distance.toFixed(4);
+                } else {
+                    return distance.toFixed(2);
+                }
+            };
+
+            // Auto-enable zoom when they're very close - progressive zoom increase
+            const [manualZoom, setManualZoom] = useState(false);
+            
+            useEffect(() => {
+                if (remainingDistance > 0 && !manualZoom) {
+                    if (remainingDistance < 10 && !showZoom) {
+                        setShowZoom(true);
+                        setZoomLevel(2);
+                    } else if (remainingDistance < 5) {
+                        setZoomLevel(5);
+                    } else if (remainingDistance < 1) {
+                        setZoomLevel(20);
+                    } else if (remainingDistance < 0.1) {
+                        setZoomLevel(100);
+                    } else if (remainingDistance < 0.01) {
+                        setZoomLevel(500);
+                    } else if (remainingDistance < 0.001) {
+                        setZoomLevel(2000);
+                    } else if (remainingDistance < 0.0001) {
+                        setZoomLevel(10000);
+                    }
+                }
+            }, [remainingDistance, manualZoom]);
+
+            return (
+                <div className="min-h-screen bg-gray-900 relative overflow-hidden p-8" style={{ background: 'radial-gradient(circle at 20% 80%, #1e40af 0%, #1e1b4b 25%, #0f172a 100%), linear-gradient(45deg, #1e1b4b 0%, #0f0f23 50%, #1e1b4b 100%)' }}>
+                    <div className="max-w-6xl mx-auto">
+                        {/* Title */}
+                        <h1 className="text-4xl font-bold text-center mb-8 text-white">
+                            Zeno's Paradox: Achilles and the Tortoise
+                        </h1>
+                        
+                        {/* Race Track */}
+                        {!showZoom && (
+                            <div className="bg-green-800 rounded-lg p-6 mb-6 relative overflow-hidden">
+                                <h3 className="text-xl font-bold text-white mb-4 text-center">
+                                    🏁 Main Track View - Distance: {formatDistance(remainingDistance)}m
+                                </h3>
+                                <div className="relative h-32 bg-green-600 rounded border-4 border-white pb-4">
+                                {/* Track markings */}
+                                {[0, 50, 100, 150, 200, 250].map(mark => (
+                                    <div 
+                                        key={mark}
+                                        className="absolute top-0 bottom-0 border-l-2 border-white opacity-50"
+                                        style={{ left: `${(mark / TRACK_LENGTH) * 100}%` }}
+                                    >
+                                        <span className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 text-xs text-white">
+                                            {mark}m
+                                        </span>
+                                    </div>
+                                ))}
+                                
+                                {/* Achilles */}
+                                <div 
+                                    className="absolute top-1/2 transform -translate-y-1/2 transition-all duration-75 ease-linear"
+                                    style={{ left: `${(achillesPos / TRACK_LENGTH) * 100}%` }}
+                                >
+                                    <div className="text-4xl">🏃‍♂️</div>
+                                    <div className="text-xs text-white mt-1">Achilles</div>
+                                </div>
+                                
+                                {/* Tortoise */}
+                                <div 
+                                    className="absolute top-1/2 transform -translate-y-1/2 transition-all duration-75 ease-linear"
+                                    style={{ left: `${(tortoisePos / TRACK_LENGTH) * 100}%` }}
+                                >
+                                    <div className="text-4xl">🐢</div>
+                                    <div className="text-xs text-white mt-1">Tortoise</div>
+                                </div>
+                                
+                                {/* Finish Line */}
+                                <div className="absolute top-0 bottom-0 right-0 w-2 bg-red-500">
+                                    <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 text-white text-sm">Finish</span>
+                                </div>
+                                </div>
+                                
+                            </div>
+                        )}
+
+                        {/* Zoomed View - Same style as main track */}
+                        {showZoom && remainingDistance > 0 && remainingDistance < 10 && (
+                            <div className="bg-green-800 rounded-lg p-6 mb-6 relative overflow-hidden border-4 border-yellow-400">
+                                <h3 className="text-xl font-bold text-white mb-4 text-center">
+                                    🔍 Zoom Focus (×{zoomLevel}) - Distance: {formatDistance(remainingDistance)}m
+                                </h3>
+                                <div className="relative h-32 bg-green-600 rounded border-4 border-white pb-4">
+                                    {/* Create zoom marks based on current positions */}
+                                    {(() => {
+                                        const centerPos = (achillesPos + tortoisePos) / 2;
+                                        const zoomRange = Math.max(0.1, remainingDistance * 3);
+                                        const startPos = Math.max(0, centerPos - zoomRange);
+                                        const endPos = Math.min(TRACK_LENGTH, centerPos + zoomRange);
+                                        const marks = [];
+                                        const interval = zoomRange > 10 ? 10 : zoomRange > 1 ? 1 : zoomRange > 0.1 ? 0.1 : 0.01;
+                                        
+                                        for (let i = Math.floor(startPos / interval) * interval; i <= endPos; i += interval) {
+                                            marks.push(i);
+                                        }
+                                        
+                                        return marks.map(mark => (
+                                            <div 
+                                                key={mark}
+                                                className="absolute top-0 bottom-0 border-l-2 border-white opacity-50"
+                                                style={{ left: `${((mark - startPos) / (endPos - startPos)) * 100}%` }}
+                                            >
+                                                <span className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 text-xs text-white">
+                                                    {formatDistance(mark)}m
+                                                </span>
+                                            </div>
+                                        ));
+                                    })()}
+                                    
+                                    {/* Achilles in zoom */}
+                                    <div 
+                                        className="absolute top-1/2 transform -translate-y-1/2 transition-all duration-75 ease-linear"
+                                        style={{ 
+                                            left: `${(() => {
+                                                const centerPos = (achillesPos + tortoisePos) / 2;
+                                                const zoomRange = Math.max(0.1, remainingDistance * 3);
+                                                const startPos = Math.max(0, centerPos - zoomRange);
+                                                const endPos = Math.min(TRACK_LENGTH, centerPos + zoomRange);
+                                                return ((achillesPos - startPos) / (endPos - startPos)) * 100;
+                                            })()}%`
+                                        }}
+                                    >
+                                        <div className="text-4xl">🏃‍♂️</div>
+                                        <div className="text-xs text-white mt-1">Achilles</div>
+                                        <div className="text-xs text-yellow-300 font-mono">{achillesPos.toFixed(6)}m</div>
+                                    </div>
+                                    
+                                    {/* Tortoise in zoom */}
+                                    <div 
+                                        className="absolute top-1/2 transform -translate-y-1/2 transition-all duration-75 ease-linear"
+                                        style={{ 
+                                            left: `${(() => {
+                                                const centerPos = (achillesPos + tortoisePos) / 2;
+                                                const zoomRange = Math.max(0.1, remainingDistance * 3);
+                                                const startPos = Math.max(0, centerPos - zoomRange);
+                                                const endPos = Math.min(TRACK_LENGTH, centerPos + zoomRange);
+                                                return ((tortoisePos - startPos) / (endPos - startPos)) * 100;
+                                            })()}%`
+                                        }}
+                                    >
+                                        <div className="text-4xl">🐢</div>
+                                        <div className="text-xs text-white mt-1">Tortoise</div>
+                                        <div className="text-xs text-yellow-300 font-mono">{tortoisePos.toFixed(6)}m</div>
+                                    </div>
+                                    
+                                    {/* Finish Line */}
+                                    <div className="absolute top-0 bottom-0 right-0 w-2 bg-red-500">
+                                        <span className="absolute -top-8 left-1/2 transform -translate-x-1/2 text-white text-sm">Finish</span>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Controls */}
+                        <div className="bg-gray-800 rounded-lg p-6 mb-6">
+                            <div className="flex flex-wrap justify-center gap-4 mb-4">
+                                <button
+                                    onClick={reset}
+                                    className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold"
+                                >
+                                    Reset
+                                </button>
+                                
+                                <button
+                                    onClick={calculateZenoStep}
+                                    disabled={achillesPos >= tortoisePos}
+                                    className="px-6 py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 text-white rounded-lg font-semibold"
+                                >
+                                    Next Zeno Step
+                                </button>
+                                
+                                {showZoom && (
+                                    <button
+                                        onClick={() => {
+                                            setShowZoom(false);
+                                            setManualZoom(false);
+                                        }}
+                                        className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold"
+                                    >
+                                        Back to Main Track
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Information Panel */}
+                        <div className="grid md:grid-cols-2 gap-6">
+                            {/* Current Stats */}
+                            <div className="bg-gray-800 rounded-lg p-6">
+                                <h3 className="text-xl font-bold text-white mb-4">Current Positions</h3>
+                                <div className="space-y-3 text-white">
+                                    <div className="flex justify-between">
+                                        <span>🏃‍♂️ Achilles:</span>
+                                        <span className="font-mono">{achillesPos.toFixed(6)}m</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span>🐢 Tortoise:</span>
+                                        <span className="font-mono">{tortoisePos.toFixed(6)}m</span>
+                                    </div>
+                                    <div className="flex justify-between border-t border-gray-600 pt-2">
+                                        <span>Distance Apart:</span>
+                                        <span className="font-mono text-yellow-300">{formatDistance(remainingDistance)}m</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span>Zeno Steps:</span>
+                                        <span className="font-mono">{step}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Paradox Explanation */}
+                            <div className="bg-gray-800 rounded-lg p-6">
+                                <h3 className="text-xl font-bold text-white mb-4">The Paradox</h3>
+                                <div className="text-white space-y-2 text-sm">
+                                    <p>
+                                        Zeno argued that Achilles can never catch the tortoise because:
+                                    </p>
+                                    <ol className="list-decimal list-inside space-y-1 text-xs">
+                                        <li>When Achilles reaches where the tortoise was, it has moved further</li>
+                                        <li>This creates infinite subdivisions of distance</li>
+                                        <li>Infinite tasks cannot be completed in finite time</li>
+                                    </ol>
+                                    <p className="mt-3 text-yellow-200">
+                                        Yet in reality, Achilles does catch up! This paradox helped develop 
+                                        concepts of infinite series and calculus.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Convergence Indicator */}
+                        {remainingDistance > 0 && remainingDistance < 0.001 && (
+                            <div className="bg-purple-900 rounded-lg p-4 mt-6 border-2 border-purple-400 animate-pulse">
+                                <div className="text-center text-white">
+                                    <p className="text-lg font-bold mb-2">🎯 Approaching the Paradox!</p>
+                                    <p className="text-sm">
+                                        The distance is now {formatDistance(remainingDistance)}m - 
+                                        practically zero but mathematically still positive!
+                                    </p>
+                                    <p className="text-xs mt-2 text-purple-200">
+                                        In reality, Achilles would catch up at exactly {(100 / (ACHILLES_SPEED - TORTOISE_SPEED)).toFixed(2)} seconds
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Step History */}
+                        {distances.length > 0 && (
+                            <div className="bg-gray-800 rounded-lg p-6 mt-6">
+                                <h3 className="text-xl font-bold text-white mb-4">Zeno Steps History</h3>
+                                <div className="max-h-40 overflow-y-auto">
+                                    <div className="space-y-2">
+                                        {distances.slice(-5).map((dist, index) => (
+                                            <div key={dist.step} className="text-white text-sm border-b border-gray-600 pb-2">
+                                                <div className="flex justify-between">
+                                                    <span>Step {dist.step}:</span>
+                                                    <span>Distance: {formatDistance(dist.distance)}m</span>
+                                                </div>
+                                                <div className="text-xs text-gray-400">
+                                                    Time to catch up: {formatDistance(dist.timeElapsed)}s
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                {distances.length > 5 && (
+                                    <p className="text-gray-400 text-xs mt-2">
+                                        Showing last 5 steps of {distances.length} total
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // Render the app
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
