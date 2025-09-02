@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Question 3</title>
+    <!-- React -->
+    <script
+      crossorigin
+      src="https://unpkg.com/react@18/umd/react.development.js"
+    ></script>
+    <script
+      crossorigin
+      src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"
+    ></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+    *  {
+        font-size:1.25rem;
+        color: white;
+        text-align: center;
+        text-transform: capitalize;
+    }
+
+    </style>
+</head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      const App = () => {
+        return (
+          <div className="flex flex-col h-screen gap-1">
+            <header className="bg-[#53d4ea] basis-[4rem] p-4">header</header>
+            <div className="flex gap-1 basis-full">
+              <aside className="flex flex-col gap-1 basis-3/7">
+                <div className="w-auto bg-[#d7c8e2] basis-[17rem] p-4">Hero</div>
+                <div className="bg-[#9ec262] basis-full p-4">SideBar</div>
+              </aside>
+              <main className="flex flex-col gap-1 border basis-full">
+                <article className="bg-[#f4c531] basis-full p-4">Main Content</article>
+                <div className="bg-[#888888] basis-1/3 p-4">Extra Content</div>
+              </main>
+            </div>
+
+            <section className="flex gap-1 w-full h-[9rem]">
+              <div className="bg-[#2ab472] basis-full p-4">Related Images</div>
+              <div className="basis-1/4 bg-[#f1cadc] p-4">Related Posts</div>
+            </section>
+
+            <footer className="bg-[#fda400] h-[5rem] p-4">Footer</footer>
+          </div>
+        );
+      };
+
+      // Render the app
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
